@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite Craft Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #fafafa;
+            color: #333;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #game-container {
+            width: 1000px;
+            height: 600px;
+            background: white;
+            border-radius: 0;
+            overflow: hidden;
+            display: flex;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        #left-panel {
+            width: 300px;
+            background: white;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #e0e0e0;
+        }
+        #left-panel h3 {
+            margin-bottom: 15px;
+            color: #666;
+            font-size: 16px;
+            font-weight: normal;
+        }
+        .element {
+            background: #f5f5f5;
+            color: #333;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            cursor: grab;
+            user-select: none;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .element:hover {
+            transform: scale(1.02);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            background: #e8e8e8;
+        }
+        .element:active {
+            cursor: grabbing;
+        }
+        #right-panel {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #right-panel h3 {
+            margin-bottom: 20px;
+            color: #666;
+            font-size: 16px;
+            font-weight: normal;
+        }
+        .workspace {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        .slot {
+            width: 200px;
+            height: 200px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #999;
+            transition: all 0.3s ease;
+            background: white;
+            cursor: pointer;
+        }
+        .slot.drag-over {
+            border-color: #4CAF50;
+            background: #f1f8e9;
+        }
+        .slot.filled {
+            border-style: solid;
+            border-color: #4CAF50;
+            color: #333;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        #combine-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(76,175,80,0.3);
+        }
+        #combine-btn:hover:not(:disabled) {
+            background: #45a049;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(76,175,80,0.4);
+        }
+        #combine-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #result {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-top: 20px;
+            min-height: 24px;
+        }
+        #login-screen, #admin-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .login-form {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 300px;
+        }
+        .login-form h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 20px;
+        }
+        input {
+            display: block;
+            margin: 10px auto;
+            padding: 12px;
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+        button:not(#combine-btn) {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            transition: background 0.2s ease;
+            width: calc(100% - 20px);
+        }
+        button:not(#combine-btn):hover {
+            background: #45a049;
+        }
+        #features {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        #features button {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+        #features button:hover {
+            background: #f5f5f5;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        body.dark {
+            background: #121212;
+            color: #e0e0e0;
+        }
+        body.dark #game-container {
+            background: #1e1e1e;
+        }
+        body.dark #left-panel {
+            background: #1e1e1e;
+            border-right-color: #333;
+        }
+        body.dark .element {
+            background: #2a2a2a;
+            color: #e0e0e0;
+        }
+        body.dark .slot {
+            border-color: #444;
+            background: #1e1e1e;
+            color: #999;
+        }
+        body.dark .slot.drag-over {
+            border-color: #4CAF50;
+            background: #2a2a2a;
+        }
+        body.dark .login-form {
+            background: #1e1e1e;
+            color: #e0e0e0;
+        }
+        body.dark input {
+            background: #2a2a2a;
+            color: #e0e0e0;
+            border-color: #444;
+        }
+        .new-element {
+            animation: bounce 0.6s ease;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="features" style="display:none;">
+        <button id="export-btn">Export</button>
+        <button id="import-btn">Import</button>
+        <button id="dark-mode-btn">Dark Mode</button>
+    </div>
+    <div id="login-screen">
+        <div class="login-form">
+            <h2>Login</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <button onclick="login()">Login</button>
+            <button onclick="createAccount()">Create Account</button>
+        </div>
+    </div>
+    <div id="admin-screen" style="display:none;">
+        <div class="login-form">
+            <h2>Admin Recovery</h2>
+            <p style="margin-bottom: 20px; color: #666;">Account deleted. Enter admin password.</p>
+            <input type="password" id="admin-password" placeholder="Admin Password">
+            <button onclick="adminLogin()">Recover</button>
+        </div>
+    </div>
+    <div id="game-container" style="display:none;">
+        <div id="left-panel">
+            <h3>Elements</h3>
+            <div id="discovered-elements"></div>
+        </div>
+        <div id="right-panel">
+            <h3>Crafting Board</h3>
+            <div class="workspace">
+                <div class="slot" id="slot1" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">Drag element here</div>
+                <div class="slot" id="slot2" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">Drag element here</div>
+            </div>
+            <button id="combine-btn" onclick="combine()" disabled>COMBINE</button>
+            <div id="result">Drag elements into the board to combine them</div>
+        </div>
+    </div>
+
+    <script>
+        // Recipes remain the same as previous
+        const recipes = [
+            { inputs: ['Water', 'Fire'], output: 'Steam' },
+            { inputs: ['Earth', 'Wind'], output: 'Dust' },
+            { inputs: ['Water', 'Earth'], output: 'Mud' },
+            { inputs: ['Fire', 'Wind'], output: 'Smoke' },
+            { inputs: ['Steam', 'Fire'], output: 'Engine' },
+            { inputs: ['Dust', 'Earth'], output: 'Planet' },
+            { inputs: ['Mud', 'Fire'], output: 'Brick' },
+            { inputs: ['Smoke', 'Water'], output: 'Fog' },
+            { inputs: ['Engine', 'Steam'], output: 'Train' },
+            { inputs: ['Planet', 'Fire'], output: 'Sun' },
+            { inputs: ['Brick', 'Brick'], output: 'Wall' },
+            { inputs: ['Fog', 'Wind'], output: 'Cloud' },
+            { inputs: ['Train', 'Water'], output: 'Submarine' },
+            { inputs: ['Sun', 'Planet'], output: 'Solar System' },
+            { inputs: ['Wall', 'Wind'], output: 'Window' },
+            { inputs: ['Cloud', 'Fire'], output: 'Lightning' },
+            { inputs: ['Submarine', 'Steam'], output: 'Steamboat' },
+            { inputs: ['Solar System', 'Dust'], output: 'Galaxy' },
+            { inputs: ['Window', 'Smoke'], output: 'Chimney' },
+            { inputs: ['Lightning', 'Earth'], output: 'Lake' },
+            { inputs: ['Lake', 'Fire'], output: 'Volcano' },
+            { inputs: ['Galaxy', 'Steam'], output: 'Nebula' },
+            { inputs: ['Chimney', 'Brick'], output: 'House' },
+            { inputs: ['Volcano', 'Mud'], output: 'Lava' },
+            { inputs: ['Nebula', 'Wind'], output: 'Storm' },
+            { inputs: ['House', 'Lightning'], output: 'Electricity' },
+            { inputs: ['Lava', 'Water'], output: 'Obsidian' },
+            { inputs: ['Storm', 'Earth'], output: 'Sandstorm' },
+            { inputs: ['Electricity', 'Engine'], output: 'Car' },
+            { inputs: ['Obsidian', 'Fire'], output: 'Glass' },
+            { inputs: ['Glass', 'Sandstorm'], output: 'Desert' },
+            { inputs: ['Car', 'House'], output: 'Garage' },
+            { inputs: ['Electricity', 'Water'], output: 'Hydro' },
+            { inputs: ['Desert', 'Lake'], output: 'Oasis' },
+            { inputs: ['Garage', 'Steam'], output: 'Workshop' },
+            { inputs: ['Hydro', 'Wind'], output: 'Turbine' },
+            { inputs: ['Oasis', 'Storm'], output: 'Mirage' },
+            { inputs: ['Workshop', 'Lightning'], output: 'Inventor' }
+        ];
+
+        const ADMIN_PASSWORD = 'demstudios123adminstudios';
+        let currentUser = null;
+        let wrongAttempts = 0;
+        let discovered = new Set(['Water', 'Fire', 'Earth', 'Wind']);
+        let workspace = ['', ''];
+        let combineBtn = document.getElementById('combine-btn');
+
+        function updateDiscovered() {
+            const container = document.getElementById('discovered-elements');
+            container.innerHTML = '';
+            Array.from(discovered).sort().forEach(el => {
+                const div = document.createElement('div');
+                div.className = 'element';
+                div.draggable = true;
+                div.innerText = el;
+                div.ondragstart = drag;
+                div.dataset.name = el;
+                container.appendChild(div);
+            });
+            updateCombineButton();
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('drag-over');
+        }
+
+        function dragLeave(ev) {
+            ev.currentTarget.classList.remove('drag-over');
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData('text', ev.target.dataset.name);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData('text');
+            const id = ev.currentTarget.id;
+            const index = id === 'slot1' ? 0 : 1;
+            if (!workspace[index]) {
+                workspace[index] = data;
+                ev.currentTarget.innerText = data;
+                ev.currentTarget.classList.add('filled');
+                ev.currentTarget.classList.remove('drag-over');
+                updateCombineButton();
+            }
+        }
+
+        function updateCombineButton() {
+            combineBtn.disabled = !(workspace[0] && workspace[1]);
+        }
+
+        function combine() {
+            if (!workspace[0] || !workspace[1]) return;
+            const inputs = [workspace[0], workspace[1]].sort();
+            const recipe = recipes.find(r => {
+                const sortedInputs = [...r.inputs].sort();
+                return sortedInputs.join(',') === inputs.join(',');
+            });
+            const resultDiv = document.getElementById('result');
+            if (recipe) {
+                const output = recipe.output;
+                const wasNew = !discovered.has(output);
+                discovered.add(output);
+                resultDiv.innerText = wasNew ? `🌟 ${output} 🌟` : output;
+                resultDiv.style.color = wasNew ? '#FF6B35' : '#4CAF50';
+                if (wasNew) {
+                    resultDiv.classList.add('new-element');
+                    setTimeout(() => resultDiv.classList.remove('new-element'), 600);
+                    updateDiscovered();
+                }
+            } else {
+                resultDiv.innerText = 'No new element discovered';
+                resultDiv.style.color = '#999';
+            }
+            workspace = ['', ''];
+            document.getElementById('slot1').innerText = 'Drag element here';
+            document.getElementById('slot1').classList.remove('filled');
+            document.getElementById('slot2').innerText = 'Drag element here';
+            document.getElementById('slot2').classList.remove('filled');
+            updateCombineButton();
+        }
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem('ic_users') || '{}');
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem('ic_users', JSON.stringify(users));
+        }
+
+        function saveUserData() {
+            if (!currentUser) return;
+            const users = getUsers();
+            users[currentUser] = {
+                password: users[currentUser]?.password || '',
+                discovered: Array.from(discovered)
+            };
+            saveUsers(users);
+        }
+
+        function loadUserData(username, password) {
+            const users = getUsers();
+            const user = users[username];
+            if (user && user.password === password) {
+                discovered = new Set(user.discovered || ['Water', 'Fire', 'Earth', 'Wind']);
+                updateDiscovered();
+                currentUser = username;
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('game-container').style.display = 'flex';
+                document.getElementById('features').style.display = 'flex';
+                wrongAttempts = 0;
+                return true;
+            }
+            return false;
+        }
+
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            if (!username || !password) return alert('Please enter username and password');
+            if (loadUserData(username, password)) {
+                return;
+            }
+            wrongAttempts++;
+            if (wrongAttempts >= 3) {
+                const users = getUsers();
+                if (users[username]) {
+                    delete users[username];
+                    saveUsers(users);
+                }
+                alert('Account deleted! Use admin to recover.');
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('admin-screen').style.display = 'flex';
+            } else {
+                alert(`Wrong! ${3 - wrongAttempts} left.`);
+            }
+        }
+
+        function createAccount() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            if (!username || !password) return alert('Fill fields');
+            const users = getUsers();
+            if (users[username]) return alert('Exists');
+            users[username] = { password, discovered: Array.from(discovered) };
+            saveUsers(users);
+            currentUser = username;
+            discovered = new Set(['Water', 'Fire', 'Earth', 'Wind']);
+            updateDiscovered();
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            document.getElementById('features').style.display = 'flex';
+        }
+
+        function adminLogin() {
+            const pass = document.getElementById('admin-password').value;
+            if (pass === ADMIN_PASSWORD) {
+                document.getElementById('admin-screen').style.display = 'none';
+                document.getElementById('login-screen').style.display = 'flex';
+                alert('Recovered');
+            } else {
+                alert('Wrong admin pass');
+            }
+        }
+
+        document.getElementById('export-btn').onclick = () => {
+            if (!currentUser) return;
+            const data = { discovered: Array.from(discovered) };
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'save.json';
+            a.click();
+        };
+
+        document.getElementById('import-btn').onclick = () => {
+            if (!currentUser) return;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const data = JSON.parse(ev.target.result);
+                    discovered = new Set(data.discovered);
+                    updateDiscovered();
+                    saveUserData();
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        };
+
+        document.getElementById('dark-mode-btn').onclick = () => {
+            document.body.classList.toggle('dark');
+        };
+
+        updateDiscovered();
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                if (document.getElementById('admin-screen').style.display !== 'none') {
+                    adminLogin();
+                } else {
+                    login();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
